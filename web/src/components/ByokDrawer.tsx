@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, ShieldCheck, Trash2, X } from "lucide-react";
+import { ExternalLink, KeyRound, ShieldCheck, Trash2, X } from "lucide-react";
 
 const BYOK_KEY_RE = /^AIza[0-9A-Za-z_-]{35}$/;
 
@@ -85,9 +85,20 @@ export function ByokDrawer({ open, currentKey, onClose, onSave, onClear }: ByokD
 
         <form onSubmit={handleSave}>
           <div className="mt-4">
-            <label htmlFor="byok-input" className="block text-sm font-medium text-[var(--ink-primary)]">
-              Gemini API key
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="byok-input" className="block text-sm font-medium text-[var(--ink-primary)]">
+                Gemini API key
+              </label>
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:text-[var(--accent-hover)]"
+              >
+                Get a free key in AI Studio
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
             <input
               id="byok-input"
               type="password"
