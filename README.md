@@ -1,166 +1,82 @@
-# Manim AI Generator
+# Manimator V2
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)  
-![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)  
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)  
-![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)  
-
-An AI-powered web application that leverages Google's Gemini model to generate and render Manim animations from a simple text prompt. The application features a robust Python backend, secure code execution via Docker, and a polished, futuristic "spy-tech" UI with light/dark modes.
+Natural language to verified **Manim Community v0.19** mathematical animations, engineered to run at **\$0/month** across four scale-to-zero services: **Vercel (Next.js)**, **Modal (Slim Ingress + Orchestrator + Network-Blocked Sandbox)**, **Supabase (Postgres + FORCE RLS + Storage)**, and **Langfuse (Observability)**.
 
 ---
 
-##  Demo
+## Architecture
 
-![Demo](./assets/demo.gif)
+```mermaid
+flowchart LR
+  User["Browser / MCP Client"] -->|"POST /api/render (Browser opt X-Gemini-API-Key)"| WebAPI["Vercel Next.js API"]
+  WebAPI -->|"1. Canonicalize + Cache Lookup + Atomic Rate-Limit RPC"| DB["Supabase Postgres (FORCE RLS)"]
+  WebAPI -->|"2. HMAC-signed dispatch + RSA-OAEP sealed BYOK"| Ingress["Modal Slim Ingress (<2s cold start)"]
+  Ingress -->|"3. Spawn async worker"| Orch["Modal Orchestrator (Holds Secrets)"]
+  Orch -->|"4. Atomic CAS claim (QUEUED -> PLAN)"| DB
+  Orch -->|"5. PLAN / CODE / VISUAL_QA / FIX"| Gemini["Gemini API (google-genai)"]
+  Orch -->|"6. Untrusted .py only (NO secrets)"| Sbx["Modal Sandbox (manimuser, block_network=True)"]
+  Sbx -->|".mp4 + 3 PNG keyframes + 8KB stderr"| Orch
+  Orch -->|"7. Finalize: upload verified .mp4 + keyframes + cache upsert"| Store["Supabase Storage (immutable)"]
+  Orch -->|"8. Scrubbed traces + flush()"| LF["Langfuse"]
+  User -->|"Poll GET /api/jobs/:id"| WebAPI
+```
 
----
-
-##  Core Features
-
--  **AI-Powered Animation**: Enter a conceptual prompt, and the Gemini AI will generate the Python code required to animate it.
--  **Futuristic UI**: A custom-built, responsive "spy-tech" dashboard interface that is both stylish and functional.
--  **Light/Dark Mode**: A sleek, animated toggle switch to move between light and dark themes, with the user's preference saved locally.
--  **Secure Sandboxed Execution**: Untrusted, AI-generated code is executed in an isolated Docker container to protect the host system.
--  **Robust Error Handling**: The backend can intelligently distinguish between AI failures, Manim code crashes, and "do-nothing" scripts, providing clear feedback to the user.
--  **Syntax Highlighting**: The generated code is beautifully highlighted for readability.
-
----
-
-##  Tech Stack
-
-- **Backend**: Python, FastAPI, Uvicorn  
-- **AI**: Google Gemini API (`google-generativeai`)  
-- **Execution Environment**: Docker, Manim Community  
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript  
-- **Dependencies**: `python-dotenv`, `docker`
+### Explicit Agent State Machine
+`QUEUED` → `PLAN` → `GENERATE_CODE` → `AST_STATIC_VALIDATE` → `SANDBOX_RENDER_DRAFT` (`-ql` 480p15) → `VISUAL_QA_CRITIC` (`25% / 60% / 95%` keyframes) → `FIX_ERROR` → `FINAL_RENDER_UPLOAD` (`-qm` 720p30) → `COMPLETE` | `FAILED`
 
 ---
 
-##  Setup and Installation
+## Baseline-and-Delta Benchmarks (Live Modal + Gemini Runs)
 
-Follow these steps to get the project running on your local machine.
+Scored under one unified judge (`exit_code == 0` + deterministic blank/frozen pixel pre-check + Gemini Vision Visual QA rubric) across a stratified 5-prompt slice (`easy_01`, `med_01`, `med_02`, `hard_01`, `hard_04` from the 20-prompt dataset in [`evals/prompts.json`](evals/prompts.json)):
 
-<details>
-<summary><strong>Click to expand detailed setup instructions</strong></summary>
+| Variant | N | Compile Pass (%) | Visual Pass (%) | Delta vs V1-Legacy | VQA Catch & Fix (%) | p50 Latency (s) | p95 Latency (s) | Avg Cost / Pass (¢) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `v1_legacy` (frozen V1 prompt, single-shot) | 5 | 80.0% | 20.0% | — | 0.0% | 17.2s | 29.0s | 0.04¢ |
+| `v1_clean` (ManimCE v0.19 cheat sheet, 0 retries) | 5 | 100.0% | 60.0% | +40.0% | 0.0% | 70.3s | 79.7s | 0.09¢ |
+| `v2_agentic` (AST + state machine + Visual QA + retries) | 5 | 80.0% | **80.0%** | **+60.0%** | **20.0%** | 170.6s | 234.2s | **0.34¢** |
 
-### 1. Prerequisites
-
-- Python (version 3.11+ recommended)  
-- Docker Desktop (must be running)  
-- Git
+*Reproduce this 5-prompt slice via `python evals/run_evals.py --ids easy_01,med_01,med_02,hard_01,hard_04` or expand to all 20 prompts with checkpointing via `python evals/run_evals.py`.*
 
 ---
 
-### 2. Clone the Repository
+## Failure Modes & Guardrails
+
+| Failure Mode | Real Cause Observed | Guardrail Implemented |
+| :--- | :--- | :--- |
+| **Compiled, visuals broken** | V1 exited `code 0` on 80% of prompts while only 20% passed Visual QA (blank final frames, overlapping labels). | Two-pass `-ql` draft → deterministic `$0` blank/frozen pixel pre-check → Gemini Vision 3-keyframe critic → `FIX_ERROR` loop + unconditional best-working-code ratchet. |
+| **Untrusted code / TeX file reads** | V1 mounted `PROJECT_ROOT` `rw` exposing `.env`; TeX `\input{/etc/passwd}` and Manim `Code`/`SVGMobject` read host/container files. | `<10ms` AST static validator + real isolation inside `modal.Sandbox(block_network=True, secrets=[])` running as unprivileged `manimuser` with hardened `texmf.cnf` (`shell_escape = f`, `openin_any = p`), `O_NOFOLLOW` artifact copy, and `ffprobe` verification. |
+| **Deprecated ManimGL & dead models** | LLMs hallucinate `ShowCreation`, `TextMobject`, `MathTex("r'...'")`; `gemini-2.5-pro` returned `404 NOT_FOUND` on new keys. | Compact ManimCE v0.19 cheat sheet, AST deprecation flags, env-configurable live fallback chains (`GEMINI_FAST_MODELS`, `GEMINI_CODE_MODELS`) falling back on 404/429/5xx. |
+| **BYOK key leakage** | Plaintext API keys passed to job queues or SDK loggers leak into control planes, error traces, or observability dashboards. | Browser `sessionStorage` only (cleared on tab close), RSA-OAEP-SHA256 job-bound 600s sealed envelopes from Vercel → Modal, `ContextVar` secret registry + root `logging.setLogRecordFactory` + `LangfuseTraceSink` scrubbing + static `SafeErrorCode` enums. |
+| **Abuse & free-tier exhaustion** | Uncapped concurrent renders, IPv6 `/64` rotation, or oversized MP4s can drain Modal/Supabase free tiers. | Atomic Postgres `enqueue_job_with_rate_limit` RPC (`pg_advisory_xact_lock`, IPv4 `/32` + IPv6 `/64` HMAC hashing, isolated hosted 5/hr & 50/day vs BYOK 30/hr & 100/day caps, max 5 concurrent jobs), 12 MB MP4 cap, and `$0.00` prompt-hash caching. |
+
+---
+
+## Repository Layout
+
+- [`contracts/job-contract.json`](contracts/job-contract.json) — Single source of truth for `JobState`, `DefectType`, and `SafeErrorCode` shared by Python, TypeScript, and SQL.
+- [`backend/manimator/`](backend/manimator/) — AST validator, canonical hashing, RSA-OAEP BYOK sealing & log scrubbing, stage-agnostic `LLMRouter`, `JobStore`, hardened `ModalSandboxRunner`, deterministic pixel pre-check, `LangfuseTraceSink`, `RenderPipeline`, and `modal_app.py`.
+- [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) — Idempotent Postgres 17 schema, `FORCE ROW LEVEL SECURITY`, locked-down `service_role`-only RPCs, and Storage bucket config.
+- [`web/`](web/) — Next.js App Router UI and API routes (`/api/render`, `/api/jobs/[id]`, `/api/presets`).
+- [`evals/`](evals/) — 20-prompt tiered dataset and 3-row unified-judge benchmark runner.
+- [`mcp/`](mcp/) — Lightweight MCP server exposing `render_manim_animation`.
+
+---
+
+## Quick Verification
 
 ```bash
-git clone https://github.com/YourUsername/manim-ai-generator.git
-cd manim-ai-generator
+# 0. Install Python backend + MCP dependencies
+python -m pip install -e "./backend[dev,telemetry,modal]" -e "./mcp"
+
+# 1. Verify SQL <-> JSON contract parity
+python scripts/check_contracts.py
+
+# 2. Run backend unit, AST security, BYOK scrubbing, MCP & pipeline tests
+python -m pytest backend/tests -v
+
+# 3. Run web security, cross-language Node <-> Python parity tests & production build
+npm --prefix web test
+npm --prefix web run typecheck
+NODE_OPTIONS=--max-old-space-size=1536 npm --prefix web run build
 ```
-
-> Replace `YourUsername` with your actual GitHub username.
-
----
-
-### 3. API Key Setup
-
-> **This is the most critical step for security.**
-
-Create a new file in the root of the project directory named `.env`.
-
-Open the `.env` file and add your Google Gemini API key in the following format:
-
-```env
-GEMINI_API_KEY=...Your...Key...Here...
-```
-
-> The `.gitignore` file is already configured to prevent this file from ever being uploaded to GitHub.
-
----
-
-### 4. Create a Virtual Environment and Install Dependencies
-
-It's highly recommended to use a virtual environment.
-
-```bash
-# Create the virtual environment
-python -m venv venv
-
-# Activate it
-# On Windows:
-venv\Scripts\activate
-
-# On macOS/Linux:
-source venv/bin/activate
-
-# Install the required Python packages
-pip install -r requirements.txt
-```
-
-> You will need to create the `requirements.txt` file. See the section below.
-
----
-
-### 5. Build the Manim Docker Image
-
-This step creates the sandboxed environment for rendering. The first time you run this, it may take a long time (10–20+ minutes) to download and install all dependencies. Subsequent builds will be much faster.
-
-```bash
-docker build -t manim-runner .
-```
-
----
-
-### 6. Run the Application
-
-Start the FastAPI server.
-
-```bash
-uvicorn main:app --reload
-```
-
-The server will be running, and you can access the application in your browser:
-
-```
-http://127.0.0.1:8000
-```
-
-</details>
-
----
-
-##  Creating the `requirements.txt` File
-
-After activating your virtual environment and installing the packages with `pip` during development, run the following command in your terminal to create the `requirements.txt` file for others to use:
-
-```bash
-pip freeze > requirements.txt
-```
-
----
-
-##  Usage
-
-Once the server is running, open your web browser and navigate to:
-
-```
-http://127.0.0.1:8000
-```
-
-Type a concept for an animation into the prompt input box (e.g., `a circle that moves from left to right`).
-
-Click the **"EXECUTE"** button and watch the magic happen!
-
----
-
-##  Roadmap: Future Improvements
-
--  **Self-Correction Loop**: When a Manim error is detected, automatically send the buggy code and the error message back to the AI to attempt a fix.
--  **Parameter Controls**: Allow the user to control parameters like `run_time`, `color`, `font_size` from the UI.
--  **History Panel**: Add a panel that shows a history of previous prompts for the current session.
-
----
-
-##  License
-
-This project is distributed under the **MIT License**.

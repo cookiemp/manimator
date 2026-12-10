@@ -1,0 +1,109 @@
+name: Manimator V2 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-and-security-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install backend and MCP dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "./backend[dev,telemetry,modal]" -e "./mcp"
+
+      - name: Verify SQL <-> JSON contract parity
+        run: python scripts/check_contracts.py
+
+      - name: Run unit, AST security, BYOK scrubbing, MCP & pipeline tests
+        run: python -m pytest backend/tests -v
+
+      - name: Scan for banned legacy patterns (BLOCK_NONE, RW mounts, hardcoded keys)
+        run: |
+          python - <<'PY'
+          import re, sys
+          from pathlib import Path
+
+          banned = [
+              (re.compile(r"BLOCK_NONE"), "Gemini BLOCK_NONE safety bypass is banned"),
+              (re.compile(r"mode['\"]?\s*[:=]\s*['\"]rw['\"]"), "Read-write host mount is banned"),
+              (re.compile(r"read_only\s*=\s*False"), "Writable volume mount (read_only=False) is banned"),
+              (re.compile(r"AIza[0-9A-Za-z_-]{35}"), "Hardcoded Google API key detected"),
+              (re.compile(r"(?:sk|pk)-lf-[A-Za-z0-9_-]{8,}"), "Hardcoded Langfuse key detected"),
+              (re.compile(r"sb_secret_[A-Za-z0-9_-]{10,}"), "Hardcoded Supabase secret key detected"),
+              (re.compile(r"eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}"), "Hardcoded JWT secret detected"),
+              (re.compile(r"BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY"), "Hardcoded private key detected"),
+          ]
+          roots = [
+              Path("backend/manimator"),
+              Path("contracts"),
+              Path("evals"),
+              Path("mcp"),
+              Path("scripts"),
+              Path("supabase"),
+          ]
+          if Path("web/src").exists():
+              roots.append(Path("web/src"))
+          extra_files = [Path("web/next.config.ts")]
+
+          failures = []
+          paths = []
+          for root in roots:
+              if root.exists():
+                  paths.extend(p for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+          paths.extend(p for p in extra_files if p.is_file())
+
+          for path in paths:
+              text = path.read_text(encoding="utf-8", errors="ignore")
+              for pat, msg in banned:
+                  if pat.search(text):
+                      failures.append(f"{path}: {msg}")
+
+          if failures:
+              print("\n".join(failures), file=sys.stderr)
+              sys.exit(1)
+          print("OK: No banned legacy patterns or hardcoded keys found.")
+          PY
+
+  web-typecheck-and-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python backend for cross-language parity test
+        run: python -m pip install -e "./backend[modal]"
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: TypeScript typecheck
+        working-directory: web
+        run: npm run typecheck
+
+      - name: Run web security & Node-Python crypto parity tests
+        working-directory: web
+        run: npm test
+
+      - name: Production Next.js build check
+        working-directory: web
+        env:
+          NODE_OPTIONS: "--max-old-space-size=1536"
+        run: npm run build

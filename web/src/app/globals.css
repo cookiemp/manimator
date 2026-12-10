@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --surface-page: #f4f6f9;
+  --surface-subtle: #eaeff5;
+  --surface-elevated: #ffffff;
+  --surface-cinema: #090c12;
+  --surface-cinema-panel: #0f141e;
+
+  --border-hairline: #d6dee9;
+  --border-strong: #b4c1d4;
+  --border-cinema: #1e2736;
+
+  --ink-primary: #0b101b;
+  --ink-secondary: #3f4c63;
+  --ink-muted: #586780;
+  --ink-cinema: #eef2f8;
+  --ink-cinema-muted: #93a2b8;
+
+  --accent: #1849d6;
+  --accent-hover: #133bb0;
+  --accent-soft: #e6edfc;
+  --accent-cinema: #6395ff;
+
+  --signal-emerald: #0f7b55;
+  --signal-amber: #b45d06;
+  --signal-crimson: #b91c1c;
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  background-color: var(--surface-page);
+  color: var(--ink-primary);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--surface-page);
+  color: var(--ink-primary);
+  caret-color: var(--accent);
+}
+
+::selection {
+  background-color: rgba(24, 73, 214, 0.16);
+  color: var(--ink-primary);
+}
+
+a,
+button,
+input,
+textarea,
+select {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-out-expo);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle mathematical coordinate grid for cinema stages */
+.cinema-grid {
+  background-color: var(--surface-cinema);
+  background-image:
+    linear-gradient(to right, rgba(99, 149, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 149, 255, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Custom restrained scrollbars for dark code & cinema surfaces */
+.cinema-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.cinema-scroll::-webkit-scrollbar-track {
+  background: #0b0f17;
+}
+
+.cinema-scroll::-webkit-scrollbar-thumb {
+  background: #263247;
+  border-radius: 4px;
+}
+
+.cinema-scroll::-webkit-scrollbar-thumb:hover {
+  background: #384966;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "easy_01",
+    "tier": "easy",
+    "prompt": "Animate a blue circle smoothly transforming into a red square with a title at the top."
+  },
+  {
+    "id": "easy_02",
+    "tier": "easy",
+    "prompt": "Draw an equilateral triangle, label its three vertices A, B, and C, and rotate it 120 degrees."
+  },
+  {
+    "id": "easy_03",
+    "tier": "easy",
+    "prompt": "Show three colored dots arranged horizontally that merge into a single glowing yellow star in the center."
+  },
+  {
+    "id": "easy_04",
+    "tier": "easy",
+    "prompt": "Display the text Hello Manimator, underline it with a green line, and then fade both out."
+  },
+  {
+    "id": "easy_05",
+    "tier": "easy",
+    "prompt": "Animate a square sliding from the left edge to the right edge while scaling up to 1.5x."
+  },
+  {
+    "id": "easy_06",
+    "tier": "easy",
+    "prompt": "Show a right triangle with sides labeled a, b, and c, and highlight the hypotenuse in yellow."
+  },
+  {
+    "id": "easy_07",
+    "tier": "easy",
+    "prompt": "Create a 2x2 grid of four different shapes (circle, square, triangle, hexagon) that appear one by one."
+  },
+  {
+    "id": "med_01",
+    "tier": "medium",
+    "prompt": "Show a step-by-step derivation of Euler's identity e^(i*pi) + 1 = 0 starting from e^(i*theta) = cos(theta) + i*sin(theta)."
+  },
+  {
+    "id": "med_02",
+    "tier": "medium",
+    "prompt": "Plot y = sin(x) and y = cos(x) on labeled axes from -pi to pi with distinct colors and a clear legend that does not overlap the curves."
+  },
+  {
+    "id": "med_03",
+    "tier": "medium",
+    "prompt": "Visualize the Pythagorean theorem a^2 + b^2 = c^2 by drawing squares attached to each side of a right triangle."
+  },
+  {
+    "id": "med_04",
+    "tier": "medium",
+    "prompt": "Plot f(x) = x^2 on axes and animate a tangent line sliding along the curve from x = -2 to x = 2."
+  },
+  {
+    "id": "med_05",
+    "tier": "medium",
+    "prompt": "Show Riemann sum rectangles approximating the area under y = 0.5*x^2 from x = 0 to x = 3, refining from 4 rectangles to 12 rectangles."
+  },
+  {
+    "id": "med_06",
+    "tier": "medium",
+    "prompt": "Demonstrate the quadratic formula derivation from ax^2 + bx + c = 0 to x = (-b +- sqrt(b^2 - 4ac)) / (2a) with clean vertical spacing."
+  },
+  {
+    "id": "med_07",
+    "tier": "medium",
+    "prompt": "Visualize vector addition u + v = w on a 2D coordinate plane using head-to-tail arrows and labeled vectors."
+  },
+  {
+    "id": "hard_01",
+    "tier": "hard",
+    "prompt": "Animate a 3D saddle surface z = x^2 - y^2 on ThreeDAxes with a rotating camera and a fixed-in-frame title."
+  },
+  {
+    "id": "hard_02",
+    "tier": "hard",
+    "prompt": "Show a unit circle synchronized with a sine wave being traced to the right as a dot moves around the circle."
+  },
+  {
+    "id": "hard_03",
+    "tier": "hard",
+    "prompt": "Animate a 2D linear transformation shearing a unit square grid with matrix [[1, 1], [0, 1]] while showing basis vectors i-hat and j-hat."
+  },
+  {
+    "id": "hard_04",
+    "tier": "hard",
+    "prompt": "Visualize gradient descent on f(x) = x^2 + 0.5*sin(3x) with a rolling dot taking 5 labeled steps toward the minimum."
+  },
+  {
+    "id": "hard_05",
+    "tier": "hard",
+    "prompt": "Show Fourier series approximation of a square wave by progressively adding 1, 3, and 5 sine harmonics on labeled axes."
+  },
+  {
+    "id": "hard_06",
+    "tier": "hard",
+    "prompt": "Render a 3D helix curve (cos(t), sin(t), t/3) on ThreeDAxes with a moving point tracing the path and a fixed title."
+  }
+]

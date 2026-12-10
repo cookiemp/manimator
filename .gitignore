@@ -1,20 +1,32 @@
-# Python virtual environment
-# This folder is specific to your machine and can be huge.
+# Python
 venv/
-
-# Python cache files
-# These are temporary files Python creates.
+.venv/
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+dist/
+build/
 
-# The .env file
-# CRITICAL: This prevents your secret API key from being uploaded.
+# Node / Next.js
+node_modules/
+web/.next/
+web/out/
+
+# Environment & Secrets
 .env
+.env.*
+!.env.example
 
-# Generated media files
-# These are outputs, not source code, and can take up a lot of space.
+# Generated Media & Eval Outputs
 /media/
+evals/results.jsonl
+evals/artifacts/
 
-# IDE and OS specific files
+# OS & IDE
 .vscode/
 .DS_Store
+Thumbs.db
+
+*.tsbuildinfo

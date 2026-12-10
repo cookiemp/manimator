@@ -1,0 +1,42 @@
+{
+  "promptVersion": "v2.0.0",
+  "jobStates": [
+    "QUEUED",
+    "PLAN",
+    "GENERATE_CODE",
+    "AST_STATIC_VALIDATE",
+    "SANDBOX_RENDER_DRAFT",
+    "VISUAL_QA_CRITIC",
+    "FIX_ERROR",
+    "FINAL_RENDER_UPLOAD",
+    "COMPLETE",
+    "FAILED"
+  ],
+  "terminalStates": [
+    "COMPLETE",
+    "FAILED"
+  ],
+  "defectTypes": [
+    "blank_frame",
+    "text_clipped_offscreen",
+    "severe_overlap",
+    "wrong_subject"
+  ],
+  "safeErrorCodes": [
+    "INVALID_PROMPT",
+    "INVALID_BYOK_KEY",
+    "RATE_LIMIT_EXCEEDED",
+    "DAILY_CAP_EXCEEDED",
+    "CONCURRENCY_LIMIT_EXCEEDED",
+    "DISPATCH_FAILED",
+    "LLM_UNAVAILABLE",
+    "LLM_RATE_LIMITED",
+    "AST_VALIDATION_FAILED",
+    "SANDBOX_RENDER_FAILED",
+    "SANDBOX_TIMEOUT",
+    "VIDEO_TOO_LARGE",
+    "STORAGE_UPLOAD_FAILED",
+    "WORKER_TIMEOUT",
+    "INTERNAL_ERROR"
+  ]
+}

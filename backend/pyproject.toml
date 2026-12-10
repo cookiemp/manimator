@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "manimator-backend"
+version = "2.0.0"
+description = "Manimator V2 backend engine: AST validator, Gemini router, Modal sandbox runner, Supabase store, Langfuse telemetry."
+requires-python = ">=3.11"
+dependencies = [
+  "cryptography>=42.0.0",
+  "google-genai>=1.0.0",
+  "pillow>=10.0.0",
+  "pydantic>=2.7.0",
+]
+
+[project.optional-dependencies]
+modal = [
+  "modal>=0.73.0",
+  "fastapi>=0.115.0",
+]
+supabase = [
+  "supabase>=2.10.0",
+]
+telemetry = [
+  "langfuse>=2.50.0,<3.0.0",
+]
+dev = [
+  "pytest>=8.0.0",
+  "pytest-asyncio>=0.23.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["manimator*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
